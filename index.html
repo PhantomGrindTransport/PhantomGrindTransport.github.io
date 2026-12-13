@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hu">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,6 +15,7 @@
       --accent: #a45cff;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       background: var(--bg);
@@ -23,18 +24,40 @@
     }
     header {
       text-align: center;
-      padding: 72px 20px 48px;
+      padding: 64px 20px 40px;
       background:
         radial-gradient(ellipse at 50% 30%, rgba(164,92,255,.22), transparent 60%),
         linear-gradient(180deg, #17121f, var(--bg));
-      border-bottom: 3px solid var(--accent);
     }
     header img {
       width: 150px; height: 150px; object-fit: contain; border-radius: 50%;
       box-shadow: 0 0 40px rgba(164,92,255,.45);
     }
     h1 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: .02em; margin-top: 16px; }
-    .tagline { color: var(--muted); font-size: 1.1rem; }
+    .motto { color: var(--accent); font-style: italic; font-size: 1.15rem; }
+    .tagline { color: var(--muted); font-size: 1rem; margin-top: 4px; }
+
+    /* Tabs */
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; justify-content: center; gap: 8px;
+      background: rgba(11,10,16,.92); backdrop-filter: blur(6px);
+      border-bottom: 3px solid var(--accent);
+      padding: 10px 20px 0;
+    }
+    nav a {
+      color: var(--muted); text-decoration: none; font-weight: 600;
+      padding: 10px 20px; border-radius: 8px 8px 0 0;
+      border: 1px solid transparent; border-bottom: none;
+    }
+    nav a:hover { color: var(--text); }
+    nav a.active {
+      color: var(--text); background: var(--panel);
+      border-color: var(--line);
+    }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
     main { max-width: 1000px; margin: 0 auto; padding: 48px 20px; }
     h2 {
       font-size: .85rem; text-transform: uppercase; letter-spacing: .15em;
@@ -66,47 +89,171 @@
       background: var(--accent); color: #fff; font-weight: 700;
       border-radius: 6px; text-decoration: none;
     }
+
+    /* Rules */
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .rules .card h3 {
+      font-size: 1.15rem; margin-bottom: 12px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--line);
+    }
+    .rules ul { list-style: none; }
+    .rules li { padding: 6px 0 6px 22px; position: relative; }
+    .rules li::before {
+      content: ""; position: absolute; left: 2px; top: 15px;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 8px var(--accent);
+    }
+    .rules .penalty { border-color: rgba(255,92,122,.45); }
+    .rules .penalty h3 { color: #ff7a93; }
+    .rules .penalty ol { list-style: none; counter-reset: step; }
+    .rules .penalty ol li::before {
+      counter-increment: step; content: counter(step);
+      width: 18px; height: 18px; top: 9px; left: -2px;
+      font-size: .7rem; font-weight: 700; color: #fff; text-align: center; line-height: 18px;
+      background: #ff5c7a; box-shadow: none;
+    }
+    .rules .penalty ol li { padding-left: 26px; }
+    .rules .penalty p { color: var(--muted); }
+    .signature {
+      text-align: center; margin-top: 48px;
+    }
+    .signature strong { letter-spacing: .2em; font-size: 1.1rem; }
+    .signature p { color: var(--accent); font-style: italic; }
+
     footer { text-align: center; color: var(--muted); padding: 32px 20px; font-size: .85rem; }
   </style>
 </head>
 <body>
   <header>
-    <img src="logo.png" alt="Phanton Grind Transport logo">
+    <img src="logo.png" alt="Phanton Grind Transport logó">
     <h1>Phanton Grind Transport</h1>
-    <p class="tagline">Hungarian virtual trucking company · Euro Truck Simulator 2 &amp; American Truck Simulator</p>
+    <p class="motto">"Silent miles, endless grind."</p>
+    <p class="tagline">Magyar virtuális fuvarozó cég · Euro Truck Simulator 2 &amp; American Truck Simulator</p>
   </header>
 
+  <nav>
+    <a href="#fooldal" data-tab="fooldal">Főoldal</a>
+    <a href="#szabalyzat" data-tab="szabalyzat">Szabályzat</a>
+  </nav>
+
   <main>
-    <section>
-      <h2>Company statistics</h2>
-      <div class="stats">
+    <!-- FŐOLDAL -->
+    <div class="tab" id="tab-fooldal">
+      <section>
+        <h2>Cégstatisztikák</h2>
+        <div class="stats">
+          <div class="card">
+            <div class="value" id="total-km">–<small>km</small></div>
+            <div class="label">Összes megtett távolság</div>
+            <div class="detail" id="split"></div>
+          </div>
+          <div class="card">
+            <div class="value" id="employees">–</div>
+            <div class="label">Sofőrök a cégben</div>
+          </div>
+          <div class="card">
+            <div class="value" id="deliveries">–</div>
+            <div class="label">Teljesített fuvarok</div>
+          </div>
+        </div>
+        <p class="updated" id="updated"></p>
+      </section>
+
+      <section class="about">
+        <h2>Rólunk</h2>
+        <p>A Phanton Grind Transport egy 2026 decemberében alapított magyar virtuális fuvarozó cég. Az Euro Truck Simulator 2-ben és az American Truck Simulatorban vezetünk, és minden fuvarunkat a TrucksBookon rögzítjük. Fiatal, folyamatosan fejlődő csapat vagyunk, és mindig örömmel fogadunk új sofőröket, akik ugyanúgy szeretik az utat, mint mi.</p>
+        <a class="button" href="https://trucksbook.eu/company/232708">Csatlakozz hozzánk a TrucksBookon</a>
+      </section>
+    </div>
+
+    <!-- SZABÁLYZAT -->
+    <div class="tab" id="tab-szabalyzat">
+      <h2>Szabályzat</h2>
+      <div class="rules">
         <div class="card">
-          <div class="value" id="total-km">–<small>km</small></div>
-          <div class="label">Total distance driven</div>
-          <div class="detail" id="split"></div>
+          <h3>Általános szabályok</h3>
+          <ul>
+            <li>Tiszteld a többi játékost és cégtagot!</li>
+            <li>Tartsd be a TruckersMP és Discord szabályait!</li>
+            <li>Kerüld a konfliktusokat és a trágár kommunikációt!</li>
+            <li>TrucksBook használata kötelező!</li>
+          </ul>
         </div>
         <div class="card">
-          <div class="value" id="employees">–</div>
-          <div class="label">Drivers in the company</div>
+          <h3>Közlekedés</h3>
+          <ul>
+            <li>Tartsd be a KRESZ szabályait!</li>
+            <li>Tilos a szándékos ütközés és akadályozás!</li>
+            <li>Vezess körültekintően, a forgalomhoz igazodva!</li>
+          </ul>
         </div>
         <div class="card">
-          <div class="value" id="deliveries">–</div>
-          <div class="label">Deliveries completed</div>
+          <h3>Konvojok</h3>
+          <ul>
+            <li>Kövesd a konvojvezető utasításait!</li>
+            <li>Tartsd a megfelelő követési távolságot!</li>
+            <li>Előzni csak engedéllyel szabad!</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Céges megjelenés</h3>
+          <ul>
+            <li>Hivatalos konvojokon használd a céges festést!</li>
+            <li>Képviseld méltó módon a vállalatot!</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Kommunikáció</h3>
+          <ul>
+            <li>Légy kulturált a Discordon!</li>
+            <li>Konvojok alatt figyelj a kommunikációra!</li>
+            <li>Tartsd tiszteletben a vezetőség utasításait!</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Aktivitás</h3>
+          <ul>
+            <li>Törekedj a rendszeres aktivitásra!</li>
+            <li>Hosszabb távollétedet jelezd a vezetőségnek!</li>
+          </ul>
+        </div>
+        <div class="card penalty">
+          <h3>Büntetések</h3>
+          <p>Szabályszegés esetén:</p>
+          <ol>
+            <li>Figyelmeztetés</li>
+            <li>Ideiglenes felfüggesztés</li>
+            <li>Eltávolítás a vállalatból</li>
+          </ol>
         </div>
       </div>
-      <p class="updated" id="updated"></p>
-    </section>
 
-    <section class="about">
-      <h2>About us</h2>
-      <p>Phanton Grind Transport is a Hungarian virtual trucking company founded in December 2026. We drive in Euro Truck Simulator 2 and American Truck Simulator, and every delivery is logged on TrucksBook. We're a young, growing team, and we're always happy to welcome new drivers who enjoy the road as much as we do.</p>
-      <a class="button" href="https://trucksbook.eu/company/232708">Join us on TrucksBook</a>
-    </section>
+      <div class="signature">
+        <strong>PHANTON GRIND TRANSPORT</strong>
+        <p>"Silent miles, endless grind."</p>
+      </div>
+    </div>
   </main>
 
-  <footer>Stats from TrucksBook, updated automatically every hour.</footer>
+  <footer>A statisztikák a TrucksBookról származnak, és óránként automatikusan frissülnek.</footer>
 
   <script>
+    // --- Fülek (tabs) ---
+    function showTab() {
+      const name = location.hash === "#szabalyzat" ? "szabalyzat" : "fooldal";
+      document.querySelectorAll(".tab").forEach(t =>
+        t.classList.toggle("active", t.id === "tab-" + name));
+      document.querySelectorAll("nav a").forEach(a =>
+        a.classList.toggle("active", a.dataset.tab === name));
+    }
+    window.addEventListener("hashchange", showTab);
+    showTab();
+
+    // --- Statisztikák ---
     const fmt = n => Number(n || 0).toLocaleString("en-US").replace(/,/g, " ");
 
     function countUp(el, target, suffix = "") {
@@ -122,7 +269,7 @@
     let first = true;
     async function loadStats() {
       try {
-        // "?t=" stops the browser from showing an old cached copy
+        // A "?t=" miatt a böngésző nem a régi, tárolt másolatot mutatja
         const res = await fetch("stats.json?t=" + Date.now());
         const s = await res.json();
         const set = (id, val, suffix) => {
@@ -136,16 +283,16 @@
           `ETS2: ${fmt(s.ets2_km)} km · ATS: ${fmt(s.ats_mi)} mi`;
         if (s.updated) {
           document.getElementById("updated").textContent =
-            "Last updated: " + new Date(s.updated).toLocaleString();
+            "Utoljára frissítve: " + new Date(s.updated).toLocaleString("hu-HU");
         }
         first = false;
       } catch (e) {
-        document.getElementById("updated").textContent = "Stats are not available right now.";
+        document.getElementById("updated").textContent = "A statisztikák jelenleg nem érhetők el.";
       }
     }
 
     loadStats();
-    setInterval(loadStats, 5 * 60 * 1000); // re-check every 5 minutes
+    setInterval(loadStats, 5 * 60 * 1000); // 5 percenként újra ellenőrzi
   </script>
 </body>
 </html>
