@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phanton Grind Transport</title>
+  <link rel="icon" href="logo.png">
+  <style>
+    :root {
+      --bg: #0b0a10;
+      --panel: #15121d;
+      --line: #2c2440;
+      --text: #ece8f5;
+      --muted: #9a92ad;
+      --accent: #a45cff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      text-align: center;
+      padding: 72px 20px 48px;
+      background:
+        radial-gradient(ellipse at 50% 30%, rgba(164,92,255,.22), transparent 60%),
+        linear-gradient(180deg, #17121f, var(--bg));
+      border-bottom: 3px solid var(--accent);
+    }
+    header img {
+      width: 150px; height: 150px; object-fit: contain; border-radius: 50%;
+      box-shadow: 0 0 40px rgba(164,92,255,.45);
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: .02em; margin-top: 16px; }
+    .tagline { color: var(--muted); font-size: 1.1rem; }
+    main { max-width: 1000px; margin: 0 auto; padding: 48px 20px; }
+    h2 {
+      font-size: .85rem; text-transform: uppercase; letter-spacing: .15em;
+      color: var(--accent); margin-bottom: 18px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .card .value {
+      font-size: 2.4rem; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .card .value small { font-size: 1rem; color: var(--muted); font-weight: 400; margin-left: 4px; }
+    .card .label { color: var(--muted); }
+    .card .detail { color: var(--muted); font-size: .85rem; margin-top: 8px; }
+    .updated { color: var(--muted); font-size: .85rem; margin-top: 14px; }
+    section + section { margin-top: 56px; }
+    .about p { max-width: 65ch; }
+    .button {
+      display: inline-block; margin-top: 20px; padding: 12px 22px;
+      background: var(--accent); color: #fff; font-weight: 700;
+      border-radius: 6px; text-decoration: none;
+    }
+    footer { text-align: center; color: var(--muted); padding: 32px 20px; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="Phanton Grind Transport logo">
+    <h1>Phanton Grind Transport</h1>
+    <p class="tagline">Hungarian virtual trucking company · Euro Truck Simulator 2 &amp; American Truck Simulator</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Company statistics</h2>
+      <div class="stats">
+        <div class="card">
+          <div class="value" id="total-km">–<small>km</small></div>
+          <div class="label">Total distance driven</div>
+          <div class="detail" id="split"></div>
+        </div>
+        <div class="card">
+          <div class="value" id="employees">–</div>
+          <div class="label">Drivers in the company</div>
+        </div>
+        <div class="card">
+          <div class="value" id="deliveries">–</div>
+          <div class="label">Deliveries completed</div>
+        </div>
+      </div>
+      <p class="updated" id="updated"></p>
+    </section>
+
+    <section class="about">
+      <h2>About us</h2>
+      <p>Phanton Grind Transport is a Hungarian virtual trucking company founded in December 2026. We drive in Euro Truck Simulator 2 and American Truck Simulator, and every delivery is logged on TrucksBook. We're a young, growing team, and we're always happy to welcome new drivers who enjoy the road as much as we do.</p>
+      <a class="button" href="https://trucksbook.eu/company/232708">Join us on TrucksBook</a>
+    </section>
+  </main>
+
+  <footer>Stats from TrucksBook, updated automatically every hour.</footer>
+
+  <script>
+    const fmt = n => Number(n || 0).toLocaleString("en-US").replace(/,/g, " ");
+
+    function countUp(el, target, suffix = "") {
+      const start = performance.now(), dur = 1200;
+      (function step(now) {
+        const p = Math.min((now - start) / dur, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.innerHTML = fmt(Math.round(target * eased)) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      })(start);
+    }
+
+    let first = true;
+    async function loadStats() {
+      try {
+        // "?t=" stops the browser from showing an old cached copy
+        const res = await fetch("stats.json?t=" + Date.now());
+        const s = await res.json();
+        const set = (id, val, suffix) => {
+          const el = document.getElementById(id);
+          first ? countUp(el, val, suffix) : (el.innerHTML = fmt(val) + suffix);
+        };
+        set("total-km", s.total_km, "<small>km</small>");
+        set("employees", s.employees, "");
+        set("deliveries", s.deliveries, "");
+        document.getElementById("split").textContent =
+          `ETS2: ${fmt(s.ets2_km)} km · ATS: ${fmt(s.ats_mi)} mi`;
+        if (s.updated) {
+          document.getElementById("updated").textContent =
+            "Last updated: " + new Date(s.updated).toLocaleString();
+        }
+        first = false;
+      } catch (e) {
+        document.getElementById("updated").textContent = "Stats are not available right now.";
+      }
+    }
+
+    loadStats();
+    setInterval(loadStats, 5 * 60 * 1000); // re-check every 5 minutes
+  </script>
+</body>
+</html>
